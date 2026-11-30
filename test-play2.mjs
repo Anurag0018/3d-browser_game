@@ -1,0 +1,27 @@
+import { chromium } from 'playwright';
+const out = (s) => process.stdout.write(s + '\n');
+const browser = await chromium.launch({ headless: true, args: ['--no-sandbox','--disable-dev-shm-usage','--enable-unsafe-swiftshader','--use-angle=swiftshader'] });
+const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
+const logs = [];
+page.on('pageerror', e => logs.push('ERR '+e.message.slice(0,400)));
+page.on('console', m => { if (m.type()==='error') logs.push('CONSOLE '+m.text().slice(0,300)); });
+await page.goto('file:///home/user/sandbox/dist/index.html', { waitUntil: 'domcontentloaded', timeout: 30000 });
+await page.waitForTimeout(3000);
+await page.screenshot({ path: 'shots/menu.png' });
+await page.getByText('Start shift').first().click();
+await page.waitForTimeout(3500);
+await page.screenshot({ path: 'shots/play1.png' });
+// force long drive to see gate & traffic
+await page.keyboard.down('ArrowUp');
+await page.keyboard.down('ShiftLeft');
+await page.waitForTimeout(6000);
+await page.keyboard.up('ShiftLeft');
+await page.waitForTimeout(4000);
+await page.screenshot({ path: 'shots/play2.png' });
+await page.waitForTimeout(5000);
+await page.screenshot({ path: 'shots/play3.png' });
+await page.keyboard.up('ArrowUp');
+out('LOGS:\n'+logs.slice(0,25).join('\n'));
+out('HUD: '+(await page.locator('body').innerText()).replace(/\n/g,' | ').slice(0, 420));
+await browser.close();
+process.exit(0);
